@@ -84,7 +84,8 @@ h1 {
 .logo { display: block; height: 56px; width: auto; max-width: 100%; }
 
 .intro { margin: 14px 0 0; max-width: 62ch; color: var(--muted); }
-.board-intro { margin: 14px 0 0; max-width: 66ch; color: var(--muted); }
+.board-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 16px; }
+.board-intro { margin: 0; flex: 1 1 320px; max-width: 66ch; color: var(--muted); }
 
 /* Tabs: one board for everyone, one for learning specialists */
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; border-bottom: 2px solid var(--line); }
@@ -108,7 +109,7 @@ h1 {
 /* Toolbar */
 .toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
   align-items: end;
   margin: 20px 0 0;
@@ -241,7 +242,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
 @media (max-width: 720px) {
   .toolbar { grid-template-columns: 1fr 1fr; }
   .tab { flex: 1 1 auto; padding-inline: 10px; font-size: 0.95rem; }
-  .toolbar .search, .toolbar .btn { grid-column: 1 / -1; }
+  .toolbar .search { grid-column: 1 / -1; }
+  .board-head .btn { flex: 1 1 100%; }
   .posts { grid-template-columns: 1fr; }
   .share-grid { grid-template-columns: 1fr; }
   .logo { height: 44px; }
@@ -272,18 +274,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
   </div>
 
   <div id="board" role="tabpanel">
-  <p class="board-intro" id="board-intro"></p>
-
-  <div class="toolbar" role="search">
-    <label class="search">Search
-      <input id="q" type="search" placeholder="Try “fractions” or “primary sources”" autocomplete="off">
-    </label>
-    <label><span id="f-subject-label">Subject</span>
-      <select id="f-subject"></select>
-    </label>
-    <label>Grade
-      <select id="f-grade"></select>
-    </label>
+  <div class="board-head">
+    <p class="board-intro" id="board-intro"></p>
     <button class="btn primary" id="open-share" type="button" aria-expanded="false" aria-controls="share">+ Share a resource</button>
   </div>
 
@@ -324,6 +316,19 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
       <p class="form-msg" id="s-msg" role="alert" hidden></p>
     </div>
   </form>
+
+  <div class="toolbar" role="search">
+    <label class="search">Search
+      <input id="q" type="search" placeholder="Try “fractions” or “primary sources”" autocomplete="off">
+    </label>
+    <label><span id="f-subject-label">Subject</span>
+      <select id="f-subject"></select>
+    </label>
+    <label>Grade
+      <select id="f-grade"></select>
+    </label>
+  </div>
+
 
   <p class="status" id="status" hidden></p>
   <p class="count" id="count" aria-live="polite"></p>
