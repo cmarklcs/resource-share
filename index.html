@@ -346,7 +346,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
 
   const AREAS = ["Reading / Decoding", "Reading Comprehension", "Writing", "Spelling", "Math", "Executive Functioning", "Attention / Focus", "Social-Emotional / Behavior", "Speech / Language", "Fine Motor / Handwriting", "Assistive Technology", "Study Skills", "Enrichment", "Any area"];
   const SUBJECTS = ["Math", "English / Language Arts", "Science", "Social Studies / I&S", "World Languages", "Visual Arts", "Music", "Drama", "PE / Health", "Design / Technology", "Library / Research", "Learning Support", "SEL / Counseling", "Any subject"];
-  const GRADES = ["Early Childhood", "Grades 1–2", "Grades 3–4", "Grades 5–6", "Grades 7–8", "Grades 9–10", "Grades 11–12"];
+  const GRADES = ["Early Childhood", "Grades 1–2", "Grades 3–4"];
 
   // Two boards share one sheet; each post records which board it belongs to.
   const BOARDS = {
@@ -363,7 +363,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
     },
     intervention: {
       intro: "Interventions, tools and strategies from our learning specialists. Filter by area of need or grade to find support for a student.",
-      grades: GRADES.slice(0, 3),
+      grades: GRADES,
       tagLabel: "Area of need", allTags: "All areas", legend: "Area(s) of need", tags: AREAS, anyTag: "Any area",
       pickTag: "Pick at least one area of need.",
       shareTitle: "Share an intervention resource", button: "+ Share an intervention",
