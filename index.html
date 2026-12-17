@@ -84,6 +84,26 @@ h1 {
 .logo { display: block; height: 56px; width: auto; max-width: 100%; }
 
 .intro { margin: 14px 0 0; max-width: 62ch; color: var(--muted); }
+.board-intro { margin: 14px 0 0; max-width: 66ch; color: var(--muted); }
+
+/* Tabs: one board for everyone, one for learning specialists */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0 0; border-bottom: 2px solid var(--line); }
+.tab {
+  font: 700 1.05rem/1 var(--head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 11px 16px 10px;
+  margin-bottom: -2px;
+  border: 2px solid transparent;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tab:hover { color: var(--navy); }
+.tab[aria-selected="true"] { background: var(--paper); border-color: var(--line); color: var(--navy); box-shadow: inset 0 4px 0 var(--gold); }
+.tab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 /* Toolbar */
 .toolbar {
@@ -168,6 +188,9 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
 .chip input:checked + span { background: var(--navy); border-color: var(--navy); color: #fff; }
 .chip input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 1px; }
 
+.add-topic { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+.add-topic input { width: auto; flex: 1 1 200px; max-width: 320px; padding: 6px 10px; font-size: 0.88rem; }
+.add-topic .btn { padding: 7px 12px; font-size: 0.88rem; }
 .share-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 16px; }
 .form-msg { margin: 0; font-size: 0.9rem; color: var(--danger); }
 
@@ -217,6 +240,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
 
 @media (max-width: 720px) {
   .toolbar { grid-template-columns: 1fr 1fr; }
+  .tab { flex: 1 1 auto; padding-inline: 10px; font-size: 0.95rem; }
   .toolbar .search, .toolbar .btn { grid-column: 1 / -1; }
   .posts { grid-template-columns: 1fr; }
   .share-grid { grid-template-columns: 1fr; }
@@ -240,24 +264,31 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
       </div>
       <img class="logo" alt="Lausanne Collegiate School" width="469" height="132" src="lausanne-logo.png">
     </div>
-    <p class="intro">Found a website or tool that works with your students? Share it here so colleagues can find it too. Filter by subject or grade to see what fits your class.</p>
   </header>
+
+  <div class="tabs" role="tablist" aria-label="Boards">
+    <button class="tab" role="tab" id="tab-teacher" data-board="teacher" aria-controls="board" type="button">Teacher Resources</button>
+    <button class="tab" role="tab" id="tab-intervention" data-board="intervention" aria-controls="board" type="button">Intervention Resources</button>
+  </div>
+
+  <div id="board" role="tabpanel">
+  <p class="board-intro" id="board-intro"></p>
 
   <div class="toolbar" role="search">
     <label class="search">Search
       <input id="q" type="search" placeholder="Try “fractions” or “primary sources”" autocomplete="off">
     </label>
-    <label>Subject
-      <select id="f-subject"><option value="">All subjects</option></select>
+    <label><span id="f-subject-label">Subject</span>
+      <select id="f-subject"></select>
     </label>
     <label>Grade
-      <select id="f-grade"><option value="">All grades</option></select>
+      <select id="f-grade"></select>
     </label>
     <button class="btn primary" id="open-share" type="button" aria-expanded="false" aria-controls="share">+ Share a resource</button>
   </div>
 
   <form class="share" id="share" hidden novalidate>
-    <h2>Share a resource</h2>
+    <h2 id="share-title">Share a resource</h2>
     <div class="share-grid">
       <label>Website link
         <input id="s-url" type="url" inputmode="url" maxlength="2000" placeholder="https://…" autocomplete="off">
@@ -266,8 +297,12 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
         <input id="s-title" maxlength="120" placeholder="Desmos Classroom" autocomplete="off">
       </label>
       <fieldset class="wide">
-        <legend>Subject(s)</legend>
+        <legend id="s-subjects-legend">Subject(s)</legend>
         <div class="chips" id="s-subjects"></div>
+        <div class="add-topic">
+          <input id="s-topic" maxlength="40" autocomplete="off" aria-label="Add your own topic" placeholder="Don't see it? Add a topic">
+          <button class="btn" id="s-topic-add" type="button">Add</button>
+        </div>
       </fieldset>
       <fieldset class="wide">
         <legend>Grade levels it could work for</legend>
@@ -276,8 +311,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
       <label class="wide">What is it?
         <textarea id="s-desc" maxlength="1000" placeholder="A short description: what it does and how you use it."></textarea>
       </label>
-      <label class="wide">Your favorite part
-        <textarea id="s-fav" maxlength="500" placeholder="What makes it worth a colleague's time?"></textarea>
+      <label class="wide"><span id="s-fav-label">Your favorite part</span>
+        <textarea id="s-fav" maxlength="500"></textarea>
       </label>
       <label>Your name
         <input id="s-name" maxlength="60" placeholder="Courtney Mark" autocomplete="name">
@@ -293,6 +328,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
   <p class="status" id="status" hidden></p>
   <p class="count" id="count" aria-live="polite"></p>
   <ul class="posts" id="posts"></ul>
+  </div>
 </div>
 
 <script>
@@ -303,8 +339,37 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
   const API_URL = "https://script.google.com/macros/s/AKfycbxQtcvmwUhz5ERRWqTykc7dmhe9y1Z1qQnFrX_5T2juGYmrF5tX2hGi6vuLzpaFT9Gd/exec";
   const REFRESH_MS = 30000;
 
+  const AREAS = ["Reading / Decoding", "Reading Comprehension", "Writing", "Spelling", "Math", "Executive Functioning", "Attention / Focus", "Social-Emotional / Behavior", "Speech / Language", "Fine Motor / Handwriting", "Assistive Technology", "Study Skills", "Enrichment", "Any area"];
   const SUBJECTS = ["Math", "English / Language Arts", "Science", "Social Studies / I&S", "World Languages", "Visual Arts", "Music", "Drama", "PE / Health", "Design / Technology", "Library / Research", "Learning Support", "SEL / Counseling", "Any subject"];
   const GRADES = ["Early Childhood", "Grades 1–2", "Grades 3–4", "Grades 5–6", "Grades 7–8", "Grades 9–10", "Grades 11–12"];
+
+  // Two boards share one sheet; each post records which board it belongs to.
+  const BOARDS = {
+    teacher: {
+      intro: "Found a website or tool that works with your students? Share it here so colleagues can find it too. Filter by subject or grade to see what fits your class.",
+      grades: GRADES,
+      tagLabel: "Subject", allTags: "All subjects", legend: "Subject(s)", tags: SUBJECTS, anyTag: "Any subject",
+      pickTag: "Pick at least one subject.",
+      shareTitle: "Share a resource", button: "+ Share a resource",
+      favLabel: "Your favorite part", favPrompt: "Your favorite part: ", favPlaceholder: "What makes it worth a colleague's time?",
+      favMissing: "Tell colleagues your favorite part.",
+      descPlaceholder: "A short description: what it does and how you use it.",
+      empty: "No resources yet. Be the first to share one."
+    },
+    intervention: {
+      intro: "Interventions, tools and strategies from our learning specialists. Filter by area of need or grade to find support for a student.",
+      grades: GRADES.slice(0, 3),
+      tagLabel: "Area of need", allTags: "All areas", legend: "Area(s) of need", tags: AREAS, anyTag: "Any area",
+      pickTag: "Pick at least one area of need.",
+      shareTitle: "Share an intervention resource", button: "+ Share an intervention",
+      favLabel: "How to use it with students", favPrompt: "How to use it: ", favPlaceholder: "A tip for a teacher trying it for the first time.",
+      favMissing: "Add a tip for how to use it with students.",
+      descPlaceholder: "A short description: what it is and who it helps.",
+      empty: "No intervention resources yet. Learning specialists: share the first one."
+    }
+  };
+  let board = "teacher";
+  const cfg = () => BOARDS[board];
 
   let posts = [];
   let postsKey = "";
@@ -328,8 +393,6 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
   };
 
   // ---- Filters and form choices
-  SUBJECTS.filter(s => s !== "Any subject").forEach(s => $("#f-subject").appendChild(new Option(s, s)));
-  GRADES.forEach(g => $("#f-grade").appendChild(new Option(g, g)));
 
   function chips(box, name, values) {
     values.forEach(v => {
@@ -340,8 +403,65 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
       box.appendChild(label);
     });
   }
-  chips($("#s-subjects"), "subject", SUBJECTS);
-  chips($("#s-grades"), "grade", GRADES);
+
+  // The subject filter lists the board's set choices plus any topics people added.
+  function fillTagFilter() {
+    const c = cfg();
+    const sel = $("#f-subject");
+    const keep = sel.value;
+    const extra = new Set();
+    posts.forEach(p => { if (p.board === board) p.subjects.forEach(t => { if (!c.tags.includes(t)) extra.add(t); }); });
+    sel.replaceChildren(new Option(c.allTags, ""));
+    c.tags.filter(t => t !== c.anyTag).concat([...extra].sort((a, b) => a.localeCompare(b))).forEach(t => sel.appendChild(new Option(t, t)));
+    sel.value = [...sel.options].some(o => o.value === keep) ? keep : "";
+  }
+
+  function addTopic() {
+    const input = $("#s-topic");
+    const topic = input.value.replace(/,/g, " ").replace(/\s+/g, " ").trim();
+    if (!topic) { input.focus(); return; }
+    const existing = [...$("#s-subjects").querySelectorAll("input")].find(i => i.value.toLowerCase() === topic.toLowerCase());
+    if (existing) existing.checked = true;
+    else { chips($("#s-subjects"), "subject", [topic]); $("#s-subjects").lastElementChild.querySelector("input").checked = true; }
+    input.value = "";
+    input.focus();
+  }
+
+  // ---- Tabs
+  function showBoard(next, focusTab) {
+    board = BOARDS[next] ? next : "teacher";
+    const c = cfg();
+    document.querySelectorAll(".tab").forEach(t => {
+      const on = t.dataset.board === board;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      if (on) { $("#board").setAttribute("aria-labelledby", t.id); if (focusTab) t.focus(); }
+    });
+    $("#board-intro").textContent = c.intro;
+    $("#f-subject-label").textContent = c.tagLabel;
+    $("#f-subject").value = "";
+    fillTagFilter();
+    $("#q").value = "";
+    const gsel = $("#f-grade");
+    gsel.replaceChildren(new Option("All grades", ""));
+    c.grades.forEach(g => gsel.appendChild(new Option(g, g)));
+    $("#s-grades").replaceChildren();
+    chips($("#s-grades"), "grade", c.grades);
+    $("#s-topic").value = "";
+    $("#share-title").textContent = c.shareTitle;
+    openBtn.textContent = c.button;
+    $("#s-subjects-legend").textContent = c.legend;
+    $("#s-subjects").replaceChildren();
+    chips($("#s-subjects"), "subject", c.tags);
+    $("#s-fav-label").textContent = c.favLabel;
+    $("#s-fav").placeholder = c.favPlaceholder;
+    $("#s-desc").placeholder = c.descPlaceholder;
+    msg.hidden = true;
+    const hash = board === "teacher" ? "" : "#" + board;
+    if (location.hash !== hash) history.replaceState(null, "", hash || location.pathname + location.search);
+    seen = null;
+    renderPosts();
+  }
 
   ["#q", "#f-subject", "#f-grade"].forEach(sel => $(sel).addEventListener("input", renderPosts));
 
@@ -363,6 +483,20 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
   }
   openBtn.addEventListener("click", () => form.hidden ? openShare() : closeShare());
   $("#s-cancel").addEventListener("click", () => { closeShare(); openBtn.focus(); });
+  $("#s-topic-add").addEventListener("click", addTopic);
+  $("#s-topic").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addTopic(); } });
+
+  const tabs = [...document.querySelectorAll(".tab")];
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => showBoard(t.dataset.board));
+    t.addEventListener("keydown", e => {
+      const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      showBoard(tabs[(i + step + tabs.length) % tabs.length].dataset.board, true);
+    });
+  });
+  window.addEventListener("hashchange", () => showBoard(location.hash.slice(1)));
 
   const checked = name => [...form.querySelectorAll("input[name=" + name + "]:checked")].map(i => i.value);
   const fail = (text, focus) => { msg.textContent = text; msg.hidden = false; if (focus) focus.focus(); };
@@ -374,6 +508,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
     if (raw && !/^[a-z][a-z0-9+.-]*:/i.test(raw)) raw = "https://" + raw;
     const href = safeUrl(raw);
     const title = $("#s-title").value.trim();
+    if ($("#s-topic").value.trim()) addTopic();   // a typed topic counts even if Add wasn't pressed
     const subjects = checked("subject");
     const grades = checked("grade");
     const description = $("#s-desc").value.trim();
@@ -382,21 +517,24 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
 
     if (!href) return fail("Paste the full website link, like https://www.desmos.com", $("#s-url"));
     if (!title) return fail("Give the resource a name.", $("#s-title"));
-    if (!subjects.length) return fail("Pick at least one subject.", $("#s-subjects input"));
+    if (!subjects.length) return fail(cfg().pickTag, $("#s-subjects input"));
     if (!grades.length) return fail("Pick at least one grade level.", $("#s-grades input"));
     if (!description) return fail("Add a short description.", $("#s-desc"));
-    if (!favorite) return fail("Tell colleagues your favorite part.", $("#s-fav"));
+    if (!favorite) return fail(cfg().favMissing, $("#s-fav"));
     if (!name) return fail("Add your name so colleagues know who to ask.", $("#s-name"));
 
     const submit = $("#s-submit");
     submit.disabled = true;
     try {
-      const res = await api({ action: "add", url: href, title, subjects, grades, description, favorite, name });
+      const res = await api({ action: "add", board, url: href, title, subjects, grades, description, favorite, name });
       store.set("rs-name", name);
       mine[res.id] = res.token;
       store.set("rs-mine", JSON.stringify(mine));
       form.reset();
       closeShare();
+      $("#s-subjects").replaceChildren();
+      chips($("#s-subjects"), "subject", cfg().tags);
+      $("#s-name").value = name;
       await load(true);
       setStatus("Thanks! Your resource is shared.");
       setTimeout(() => setStatus(""), 4000);
@@ -428,7 +566,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
     const q = $("#q").value.trim().toLowerCase();
     const subject = $("#f-subject").value;
     const grade = $("#f-grade").value;
-    if (subject && !p.subjects.includes(subject) && !p.subjects.includes("Any subject")) return false;
+    if (subject && !p.subjects.includes(subject) && !p.subjects.includes(cfg().anyTag)) return false;
     if (grade && !p.grades.includes(grade)) return false;
     if (q) {
       const hay = [p.title, p.url, p.description, p.favorite, p.name, p.subjects.join(" "), p.grades.join(" ")].join(" ").toLowerCase();
@@ -460,7 +598,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
     if (p.description) li.appendChild(el("p", "desc", p.description));
     if (p.favorite) {
       const fav = el("p", "fav");
-      fav.append(el("b", null, "Favorite part: "), document.createTextNode(p.favorite));
+      fav.append(el("b", null, BOARDS[p.board].favPrompt), document.createTextNode(p.favorite));
       li.appendChild(fav);
     }
 
@@ -486,14 +624,15 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
       $("#count").textContent = API_URL ? "Loading resources…" : "";
       return;
     }
-    const shown = posts.filter(matches).sort((a, b) => (b.at || 0) - (a.at || 0));
+    const onBoard = posts.filter(p => p.board === board);
+    const shown = onBoard.filter(matches).sort((a, b) => (b.at || 0) - (a.at || 0));
     const filtering = $("#q").value.trim() || $("#f-subject").value || $("#f-grade").value;
     $("#count").textContent = filtering
-      ? shown.length + " of " + posts.length + " resources"
-      : posts.length + (posts.length === 1 ? " resource" : " resources");
+      ? shown.length + " of " + onBoard.length + " resources"
+      : onBoard.length + (onBoard.length === 1 ? " resource" : " resources");
 
     if (!shown.length) {
-      list.appendChild(el("li", "empty", posts.length ? "Nothing matches those filters yet." : "No resources yet. Be the first to share one."));
+      list.appendChild(el("li", "empty", onBoard.length ? "Nothing matches those filters yet." : cfg().empty));
     }
     shown.forEach(p => list.appendChild(card(p, seen && !seen.has(p.id))));
     seen = new Set(posts.map(p => p.id));
@@ -545,9 +684,10 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
       const nextKey = JSON.stringify(next);
       setStatus("");
       if (!force && loaded && nextKey === postsKey) return;
-      posts = next.map(p => ({ ...p, subjects: Array.isArray(p.subjects) ? p.subjects : [], grades: Array.isArray(p.grades) ? p.grades : [] }));
+      posts = next.map(p => ({ ...p, board: BOARDS[p.board] ? p.board : "teacher", subjects: Array.isArray(p.subjects) ? p.subjects : [], grades: Array.isArray(p.grades) ? p.grades : [] }));
       postsKey = nextKey;
       loaded = true;
+      fillTagFilter();
       renderPosts();
     } catch (e) {
       if (!loaded) { loaded = true; renderPosts(); }
@@ -555,7 +695,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
     }
   }
 
-  renderPosts();
+  showBoard(location.hash.slice(1));
   if (API_URL) {
     load();
     setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
