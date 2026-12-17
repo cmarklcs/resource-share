@@ -239,6 +239,19 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
 .btn-remove { border: 0; background: none; color: var(--danger); font: 600 0.82rem/1 var(--body); cursor: pointer; padding: 4px; }
 .btn-remove:focus-visible { outline: 2px solid var(--danger); }
 
+/* Admin sign-in: a quiet link at the bottom */
+.foot { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 0.82rem; color: var(--muted); }
+.admin-link { border: 0; background: none; padding: 2px; font: 500 0.8rem var(--body); color: #9aa8b6; cursor: pointer; }
+.admin-link:hover { color: var(--muted); text-decoration: underline; }
+.admin-link:focus-visible { outline: 2px solid var(--teal); }
+.admin-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.admin-form[hidden] { display: none; }
+.admin-form input { width: 200px; padding: 6px 10px; font-size: 0.88rem; }
+.admin-form .btn { padding: 7px 12px; font-size: 0.88rem; }
+.admin-bar { margin: 16px 0 0; padding: 10px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; background: #fde8e8; border-left: 4px solid var(--danger); border-radius: 0 8px 8px 0; font-size: 0.92rem; }
+.admin-bar[hidden] { display: none; }
+.admin-bar .btn { padding: 6px 12px; font-size: 0.85rem; }
+
 @media (max-width: 720px) {
   .toolbar { grid-template-columns: 1fr 1fr; }
   .tab { flex: 1 1 auto; padding-inline: 10px; font-size: 0.95rem; }
@@ -274,6 +287,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
   </div>
 
   <div id="board" role="tabpanel">
+  <p class="admin-bar" id="admin-bar" hidden><span><b>Admin mode.</b> You can remove any post.</span><button class="btn" id="admin-out" type="button">Sign out</button></p>
+
   <div class="board-head">
     <p class="board-intro" id="board-intro"></p>
     <button class="btn primary" id="open-share" type="button" aria-expanded="false" aria-controls="share">+ Share a resource</button>
@@ -334,6 +349,15 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
   <p class="count" id="count" aria-live="polite"></p>
   <ul class="posts" id="posts"></ul>
   </div>
+
+  <footer class="foot">
+    <button class="admin-link" id="admin-open" type="button" aria-expanded="false" aria-controls="admin-form">Admin</button>
+    <form class="admin-form" id="admin-form" hidden novalidate>
+      <input id="admin-pw" type="password" autocomplete="current-password" aria-label="Admin password" placeholder="Admin password">
+      <button class="btn" type="submit">Sign in</button>
+      <span id="admin-msg" role="alert"></span>
+    </form>
+  </footer>
 </div>
 
 <script>
@@ -385,6 +409,10 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} }
   };
+  // Admin password for this tab only; checked by the script, never stored in the page.
+  let adminPw = null;
+  try { adminPw = sessionStorage.getItem("rs-admin"); } catch (e) {}
+
   // Posts shared from this browser: id -> remove token
   let mine = {};
   try { mine = JSON.parse(store.get("rs-mine") || "{}") || {}; } catch (e) {}
@@ -611,7 +639,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
     const who = el("span");
     who.append("Shared by ", el("b", null, p.name || "a colleague"), p.at ? " · " + shortDate(p.at) : "");
     by.appendChild(who);
-    if (mine[p.id]) {
+    if (mine[p.id] || adminPw) {
       const rm = el("button", "btn-remove", "Remove");
       rm.type = "button";
       rm.setAttribute("aria-label", "Remove " + (p.title || "this resource"));
@@ -670,12 +698,13 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
     if (!confirm("Remove “" + (p.title || "this resource") + "”?")) return;
     btn.disabled = true;
     try {
-      await api({ action: "remove", id: p.id, token: mine[p.id] });
+      await api(mine[p.id] ? { action: "remove", id: p.id, token: mine[p.id] } : { action: "remove", id: p.id, password: adminPw });
       delete mine[p.id];
       store.set("rs-mine", JSON.stringify(mine));
       await load(true);
     } catch (err) {
       btn.disabled = false;
+      if (err.code === "bad_password") { setAdmin(null); setStatus("Admin sign-in expired. Sign in again at the bottom of the page."); return; }
       setStatus(err.code === "not_found" ? "That post was already removed." : errorText(err));
     }
   }
@@ -699,6 +728,45 @@ legend { padding: 0; margin-bottom: 6px; font-size: 0.8rem; font-weight: 600; co
       setStatus("Can't reach the resource list right now. Trying again…");
     }
   }
+
+  // ---- Admin sign-in
+  const adminForm = $("#admin-form");
+  const adminOpen = $("#admin-open");
+  function setAdmin(pw) {
+    adminPw = pw;
+    try { pw ? sessionStorage.setItem("rs-admin", pw) : sessionStorage.removeItem("rs-admin"); } catch (e) {}
+    $("#admin-bar").hidden = !pw;
+    adminOpen.hidden = !!pw;
+    adminForm.hidden = true;
+    adminOpen.setAttribute("aria-expanded", "false");
+    renderPosts();
+  }
+  adminOpen.addEventListener("click", () => {
+    adminForm.hidden = !adminForm.hidden;
+    adminOpen.setAttribute("aria-expanded", String(!adminForm.hidden));
+    $("#admin-msg").textContent = "";
+    if (!adminForm.hidden) $("#admin-pw").focus();
+  });
+  adminForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    const pw = $("#admin-pw").value;
+    if (!pw) return;
+    const btn = adminForm.querySelector("button");
+    btn.disabled = true;
+    try {
+      await api({ action: "admin_check", password: pw });
+      $("#admin-pw").value = "";
+      setAdmin(pw);
+      $("#admin-bar").scrollIntoView({ block: "nearest" });
+    } catch (err) {
+      $("#admin-msg").textContent = err.code === "bad_password" ? "Wrong password." : "Couldn't check that. Try again.";
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $("#admin-out").addEventListener("click", () => setAdmin(null));
+  $("#admin-bar").hidden = !adminPw;
+  adminOpen.hidden = !!adminPw;
 
   showBoard(location.hash.slice(1));
   if (API_URL) {
